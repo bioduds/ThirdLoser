@@ -66,6 +66,7 @@ public class MarsHoverController : MonoBehaviour
     private Renderer[] hoverRenderers;
     private Light thrusterLight;
     private Light bayLight;
+    private Rigidbody hoverBody;
 
     void Start()
     {
@@ -75,11 +76,26 @@ public class MarsHoverController : MonoBehaviour
         hud = FindFirstObjectByType<MarsHUDController>();
         mainCam = Camera.main;
 
+        ConfigurarCorpoCinematico();
         DetectarOrientacaoHorizontalDoModelo();
 
         hoverRenderers = GetComponentsInChildren<Renderer>();
         CriarLuzesDoHover();
         AplicarCorLuzes(offlineColor, 0.25f);
+    }
+
+    void ConfigurarCorpoCinematico()
+    {
+        if (!TryGetComponent<Rigidbody>(out hoverBody))
+            hoverBody = gameObject.AddComponent<Rigidbody>();
+
+        hoverBody.isKinematic = true;
+        hoverBody.useGravity = false;
+        hoverBody.interpolation = RigidbodyInterpolation.Interpolate;
+        hoverBody.constraints = RigidbodyConstraints.FreezeRotation;
+
+        if (TryGetComponent<MeshCollider>(out var meshCollider))
+            meshCollider.convex = true;
     }
 
     void DetectarOrientacaoHorizontalDoModelo()
@@ -593,7 +609,7 @@ public class MarsHoverController : MonoBehaviour
 
         Vector3 nextPos = transform.position + currentVelocity * Time.deltaTime;
         nextPos.z = Mathf.Clamp(nextPos.z, minZ, maxZ);
-        transform.position = nextPos;
+        MoverHoverComSweep(nextPos);
 
         if (dir.sqrMagnitude > 0.02f)
             currentYaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
@@ -630,7 +646,7 @@ public class MarsHoverController : MonoBehaviour
 
         Vector3 p = transform.position;
         p.y = Mathf.Lerp(p.y, desiredY, Time.deltaTime * 8f);
-        transform.position = p;
+        MoverHoverComSweep(p);
 
         if (!isPiloting || !isFlightUnlocked)
         {
@@ -663,7 +679,8 @@ public class MarsHoverController : MonoBehaviour
         Vector3 spawnPos = transform.position + Vector3.up * launchBayHeight;
         GameObject droneObj = Instantiate(surveillanceDronePrefab, spawnPos, surveillanceDronePrefab.transform.rotation);
 
-        var drone = droneObj.GetComponent<SurveillanceDrone>() ?? droneObj.AddComponent<SurveillanceDrone>();
+        if (!droneObj.TryGetComponent<SurveillanceDrone>(out var drone))
+            drone = droneObj.AddComponent<SurveillanceDrone>();
 
         bool primeiroDrone = dronesLaunched == 0;
         if (primeiroDrone && SectorObjective.Instance != null)
@@ -713,6 +730,26 @@ public class MarsHoverController : MonoBehaviour
         }
 
         AtualizarObjetivoNoHover();
+    }
+
+    void MoverHoverComSweep(Vector3 destino)
+    {
+        if (hoverBody == null) return;
+
+        Vector3 deslocamento = destino - hoverBody.position;
+        float distancia = deslocamento.magnitude;
+        if (distancia <= Mathf.Epsilon) return;
+
+        Vector3 direcao = deslocamento / distancia;
+        if (hoverBody.SweepTest(direcao, out RaycastHit hit, distancia, QueryTriggerInteraction.Ignore))
+        {
+            float distanciaSegura = Mathf.Max(0f, hit.distance - 0.02f);
+            hoverBody.MovePosition(hoverBody.position + direcao * distanciaSegura);
+        }
+        else
+        {
+            hoverBody.MovePosition(destino);
+        }
     }
 
     void VirarRoboParaHover()

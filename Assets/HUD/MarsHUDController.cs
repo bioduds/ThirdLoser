@@ -21,6 +21,7 @@ public class MarsHUDController : MonoBehaviour
     [Range(0f, 1f)] public float terraformingProgress = 0.0f;
     [Range(0f, 1f)] public float robotEnergy = 1.0f;
     [Range(0f, 1f)] public float robotHull = 1.0f;
+    [Range(0f, 1f)] public float waterReserve = 0.0f;
 
     [Header("Comunicador (Rádio / Próximos Passos)")]
     public float typewriterCharsPerSec = 58f;
@@ -50,8 +51,11 @@ public class MarsHUDController : MonoBehaviour
     private RectTransform barTerraFill;
     private RectTransform barEnergyFill;
     private RectTransform barHullFill;
+    private RectTransform barWaterFill;
     private Text txtEnergyVal;
     private Text txtHullVal;
+    private Text txtWaterVal;
+    private Text txtWaterMap;
     private Text txtIRStatus;
     private Text txtMagStatus;
     private Image imgIRDot;
@@ -140,6 +144,22 @@ public class MarsHUDController : MonoBehaviour
     {
         robotEnergy = Mathf.Clamp01(energy01);
         robotHull = Mathf.Clamp01(hull01);
+    }
+
+    public void SetRobotEnergy(float energy01)
+    {
+        robotEnergy = Mathf.Clamp01(energy01);
+    }
+
+    public void SetWaterStatus(float water01)
+    {
+        waterReserve = Mathf.Clamp01(water01);
+    }
+
+    public void SetWaterMap(string mapStatus)
+    {
+        if (txtWaterMap == null) return;
+        txtWaterMap.text = mapStatus;
     }
 
     /// <summary>
@@ -402,6 +422,12 @@ public class MarsHUDController : MonoBehaviour
             barHullFill.anchorMax = new Vector2(robotHull, 1f);
             txtHullVal.text = $"{Mathf.RoundToInt(robotHull * 100f)}%";
         }
+
+        if (barWaterFill != null)
+        {
+            barWaterFill.anchorMax = new Vector2(waterReserve, 1f);
+            txtWaterVal.text = $"{Mathf.RoundToInt(waterReserve * 100f)}%";
+        }
     }
 
     // ==========================================
@@ -469,7 +495,7 @@ public class MarsHUDController : MonoBehaviour
         // 3. CANTO INFERIOR ESQUERDO: STATUS DO ROBÔ
         var pRobot = CriarPainel(canvasObj.transform, "Panel_RobotStatus",
             new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
-            new Vector2(28f, 24f), new Vector2(330f, 92f), bordersList);
+            new Vector2(28f, 24f), new Vector2(330f, 128f), bordersList);
 
         CriarTexto(pRobot, "Lbl_Energy", "ENERGIA", 12, FontStyle.Bold, textMuted,
             TextAnchor.UpperLeft, new Vector2(16f, -14f), new Vector2(100f, 18f));
@@ -485,7 +511,26 @@ public class MarsHUDController : MonoBehaviour
         barHullFill = CriarBarraProgresso(pRobot, "Bar_Hull",
             new Vector2(16f, -71f), new Vector2(298f, 8f), greenOk);
 
-        // 4. CANTO INFERIOR DIREITO: MÓDULOS ATIVOS
+        CriarTexto(pRobot, "Lbl_Water", "ÁGUA", 12, FontStyle.Bold, textMuted,
+            TextAnchor.UpperLeft, new Vector2(16f, -90f), new Vector2(100f, 18f));
+        txtWaterVal = CriarTexto(pRobot, "Val_Water", "0%", 12, FontStyle.Bold, amberWork,
+            TextAnchor.UpperRight, new Vector2(214f, -90f), new Vector2(100f, 18f));
+        barWaterFill = CriarBarraProgresso(pRobot, "Bar_Water",
+            new Vector2(16f, -109f), new Vector2(298f, 8f), amberWork);
+
+        // 4. CANTO SUPERIOR DIREITO: MAPA DE ÁGUA
+        var pWaterMap = CriarPainel(canvasObj.transform, "Panel_WaterMap",
+            new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+            new Vector2(-28f, -24f), new Vector2(360f, 150f), bordersList);
+
+        txtWaterMap = CriarTexto(pWaterMap, "Txt_WaterMap",
+            "MAPA DE ÁGUA // AGUARDANDO RADAR",
+            12, FontStyle.Bold, textPrimary, TextAnchor.UpperLeft,
+            new Vector2(18f, -16f), new Vector2(324f, 118f));
+        txtWaterMap.horizontalOverflow = HorizontalWrapMode.Wrap;
+        txtWaterMap.verticalOverflow = VerticalWrapMode.Overflow;
+
+        // 5. CANTO INFERIOR DIREITO: MÓDULOS ATIVOS
         var pModules = CriarPainel(canvasObj.transform, "Panel_Modules",
             new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
             new Vector2(-28f, 24f), new Vector2(360f, 82f), bordersList);
@@ -506,10 +551,10 @@ public class MarsHUDController : MonoBehaviour
 
         panelBorders = bordersList.ToArray();
 
-        // 5. CENTRO INFERIOR: COMUNICADOR DE RÁDIO / PRÓXIMOS PASSOS
+        // 6. CENTRO INFERIOR: COMUNICADOR DE RÁDIO / PRÓXIMOS PASSOS
         ConstruirComunicador(canvasObj.transform);
 
-        // 6. RETÍCULA MAGNÉTICA DO MOUSE
+        // 7. RETÍCULA MAGNÉTICA DO MOUSE
         CriarReticle(canvasObj.transform);
     }
 

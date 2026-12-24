@@ -35,6 +35,7 @@ public class MagneticPower25D : MonoBehaviour
     private Animator animator;
     private Transform bodyRoot;
     private MetallicObject grabbedObj;
+    private ConstructionSocket[] sockets;
 
     // Ossos do rig Humanoid
     private Transform rightUpperArm, rightLowerArm, rightHand;
@@ -61,6 +62,7 @@ public class MagneticPower25D : MonoBehaviour
     {
         mainCam = Camera.main;
         animator = GetComponent<Animator>() ?? GetComponentInChildren<Animator>();
+        sockets = FindObjectsByType<ConstructionSocket>(FindObjectsSortMode.None);
 
         var cc = GetComponentInParent<CharacterController>();
         bodyRoot = cc != null ? cc.transform : transform;
@@ -482,9 +484,10 @@ public class MagneticPower25D : MonoBehaviour
 
     float AplicarAssistenteDeSoquete(Vector3 cursorWorld, float currentTargetZ)
     {
-        var sockets = FindObjectsByType<ConstructionSocket>(FindObjectsSortMode.None);
         float melhorDist = socketAssistRadius;
         float zEscolhido = currentTargetZ;
+
+        if (sockets == null) return zEscolhido;
 
         foreach (var s in sockets)
         {

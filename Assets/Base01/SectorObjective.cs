@@ -8,8 +8,12 @@ public class SectorObjective : MonoBehaviour
     public static SectorObjective Instance { get; private set; }
     public bool IsBaseOnline => baseFullyOnline;
     public bool HasHoverAccessKey => hasHoverAccessKey;
+    public bool IsWaitingForHoverAccessKey => hoverKeyRequested && !hasHoverAccessKey;
     public string HoverAccessKeyCode => hoverAccessKeyCode;
     public Vector3 BasePatrolPosition => basePatrolPosition;
+    public Vector3 BaseWorldPosition => baseModule != null
+        ? baseModule.transform.position
+        : baseInteractionPoint;
 
     private enum BaseTerminalState
     {
@@ -79,6 +83,8 @@ public class SectorObjective : MonoBehaviour
     private bool isTerminalBusy = false;
     private bool showingBaseTerminalPrompt = false;
     private bool satelliteUplinkBoost = false;
+    private SectorEnergyManager energyManager;
+    private WaterPipelineController waterPipeline;
 
     void Awake()
     {
@@ -94,6 +100,7 @@ public class SectorObjective : MonoBehaviour
             solarPanel = GameObject.Find("Painel_Solar_Base");
 
         playerController = FindFirstObjectByType<Platformer25DController>();
+        ConfigurarPipelineAgua();
 
         sockets = FindObjectsByType<ConstructionSocket>(FindObjectsSortMode.None);
         foreach (var s in sockets)
@@ -120,6 +127,17 @@ public class SectorObjective : MonoBehaviour
 
         AtualizarHUD();
         StartCoroutine(EnviarBriefingInicial());
+    }
+
+    void ConfigurarPipelineAgua()
+    {
+        if (!TryGetComponent<SectorEnergyManager>(out energyManager))
+            energyManager = gameObject.AddComponent<SectorEnergyManager>();
+
+        if (!TryGetComponent<WaterPipelineController>(out waterPipeline))
+            waterPipeline = gameObject.AddComponent<WaterPipelineController>();
+
+        waterPipeline.Initialize(energyManager, hud);
     }
 
     public void NotifyHoverNeedsAccessKey()
@@ -291,7 +309,7 @@ public class SectorObjective : MonoBehaviour
         hud?.SetObjective("UPLINK ORBITAL // SOLICITANDO CHAVE AO SATÉLITE...");
         hud?.ShowComm(
             "UPLINK // SATÉLITE GERENCIADOR DE UNIDADES",
-            "> Alinhando parabólica para órbita geoestacionária... Solicitando token criptográfico para unidade HOVER-01...",
+            "> Alinhando parabólica para órbita areoestacionária... Solicitando token criptográfico para unidade HOVER-01...",
             MarsHUDController.CommType.Info,
             5.0f,
             interrupt: true

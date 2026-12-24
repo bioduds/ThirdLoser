@@ -62,7 +62,7 @@ public class ConstructionSocket : MonoBehaviour
         foreach (var col in hits)
         {
             var m = col.GetComponentInParent<MetallicObject>() ?? col.GetComponentInChildren<MetallicObject>();
-            if (m != null && m.rb != null)
+            if (m != null && m.shape == requiredShape && m.rb != null)
             {
                 metalProximo = m;
                 break;
